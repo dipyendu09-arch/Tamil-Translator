@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1A0F00" />
+  <meta name="description" content="Translate Bengali, English and Hindi to colloquial spoken Tamil" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tamil Translator" />
+  <title>பேசும் தமிழ் – Spoken Tamil Translator</title>
+
+  <!-- Inline PWA Manifest via link tag data URI -->
+  <link rel="manifest" href="data:application/manifest+json,{
+    %22name%22:%22%E0%AE%AA%E0%AF%87%E0%AE%9A%E0%AF%81%E0%AE%AE%E0%AF%8D%20%E0%AE%A4%E0%AE%AE%E0%AE%BF%E0%AE%B4%E0%AF%8D%20%E2%80%93%20Spoken%20Tamil%22,
+    %22short_name%22:%22Tamil%20Translator%22,
+    %22start_url%22:%22.%22,
+    %22display%22:%22standalone%22,
+    %22background_color%22:%22%231A0F00%22,
+    %22theme_color%22:%22%231A0F00%22,
+    %22orientation%22:%22portrait%22,
+    %22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%231A0F00'/%3E%3Ctext x='96' y='130' font-size='110' text-anchor='middle' fill='%23E07B54' font-family='serif'%3E%E0%AE%A4%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22}]
+  }" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #120900;
+      --bg-mid: #1D1000;
+      --bg-card: rgba(255,255,255,0.04);
+      --accent: #E07B54;
+      --accent-dim: #C9603A;
+      --accent-glow: rgba(224,123,84,0.25);
+      --text-bright: #F5E6D0;
+      --text-mid: #C0956A;
+      --text-dim: #8A6045;
+      --text-muted: #5A3A22;
+      --border: rgba(224,123,84,0.18);
+      --border-hover: rgba(224,123,84,0.4);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { height: 100%; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      min-height: 100%;
+      min-height: -webkit-fill-available;
+      background: var(--bg-deep);
+      background-image:
+        radial-gradient(ellipse at 80% 20%, rgba(224,123,84,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse at 10% 80%, rgba(180,80,40,0.05) 0%, transparent 50%);
+      color: var(--text-bright);
+      font-family: 'Playfair Display', Georgia, serif;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Decorative background Tamil chars */
+    .bg-decor {
+      position: fixed; top: 0; right: -10px;
+      width: 45vw; height: 100vh;
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      pointer-events: none; z-index: 0;
+      overflow: hidden; gap: 4px;
+    }
+    .bg-char {
+      color: var(--accent);
+      font-family: 'Noto Sans Tamil', serif;
+      line-height: 1; opacity: 0.035;
+      filter: blur(2px);
+      animation: floatChar 8s ease-in-out infinite;
+    }
+    .bg-char:nth-child(1) { font-size: 80px; animation-delay: 0s; }
+    .bg-char:nth-child(2) { font-size: 110px; animation-delay: 1.5s; }
+    .bg-char:nth-child(3) { font-size: 90px; animation-delay: 3s; }
+    .bg-char:nth-child(4) { font-size: 130px; animation-delay: 4.5s; }
+    .bg-char:nth-child(5) { font-size: 100px; animation-delay: 6s; }
+    @keyframes floatChar {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-12px); }
+    }
+
+    /* Scrollable content */
+    .scroll-root {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      padding: calc(var(--safe-top) + 24px) 18px calc(var(--safe-bottom) + 48px);
+      max-width: 600px; margin: 0 auto;
+    }
+
+    /* Header */
+    header { margin-bottom: 32px; animation: fadeUp 0.6s ease both; }
+    .header-meta {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      background: var(--accent); color: #fff;
+      font-size: 9px; font-weight: 700; letter-spacing: 2.5px;
+      padding: 3px 8px; border-radius: 3px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .meta-text {
+      color: var(--text-dim); font-size: 11px;
+      letter-spacing: 2px; text-transform: uppercase;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .title-tamil {
+      display: block;
+      font-family: 'Noto Sans Tamil', serif;
+      font-size: clamp(34px, 9vw, 58px);
+      font-weight: 700; color: var(--accent);
+      line-height: 1.15; margin-bottom: 4px;
+    }
+    .title-eng {
+      display: block;
+      font-size: clamp(18px, 5vw, 30px);
+      font-weight: 400; font-style: italic;
+      color: var(--text-bright); letter-spacing: -0.3px;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      color: var(--text-dim); font-size: 14px;
+      line-height: 1.65; max-width: 420px;
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Install banner */
+    #install-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(224,123,84,0.15), rgba(180,80,40,0.1));
+      border: 1px solid var(--border-hover);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      align-items: center;
+      gap: 12px;
+      animation: fadeUp 0.4s ease both;
+    }
+    #install-banner.visible { display: flex; }
+    .install-icon { font-size: 22px; flex-shrink: 0; }
+    .install-text { flex: 1; }
+    .install-text strong { display: block; color: var(--text-bright); font-size: 13px; margin-bottom: 2px; }
+    .install-text span { color: var(--text-dim); font-size: 11px; font-family: 'JetBrains Mono', monospace; }
+    #install-btn {
+      background: var(--accent); border: none; color: #fff;
+      padding: 8px 16px; border-radius: 8px; font-size: 13px;
+      font-weight: 600; cursor: pointer; flex-shrink: 0;
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 18px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      animation: fadeUp 0.6s ease both;
+    }
+    .card-result { animation-delay: 0.1s; box-shadow: 0 0 40px var(--accent-glow); border-color: rgba(224,123,84,0.3); }
+
+    /* Language selector */
+    .lang-row {
+      display: flex; align-items: center; flex-wrap: wrap;
+      gap: 8px; margin-bottom: 16px;
+    }
+    .from-label {
+      color: var(--text-dim); font-size: 10px;
+      letter-spacing: 2px; font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+    }
+    .lang-pills { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+    .lang-pill {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      border-radius: 20px; padding: 5px 13px;
+      font-size: 13px; cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Playfair Display', serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .lang-pill.active {
+      background: var(--accent); border-color: var(--accent);
+      color: #fff;
+    }
+    .arrow-decor {
+      color: var(--text-muted); font-size: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .tamil-target {
+      color: var(--accent);
+      font-family: 'Noto Sans Tamil', serif;
+      font-size: 17px;
+    }
+
+    /* Textarea */
+    .textarea-wrap { position: relative; margin-bottom: 12px; }
+    textarea {
+      width: 100%; min-height: 110px;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-bright);
+      font-size: 16px; /* prevent iOS zoom */
+      line-height: 1.6;
+      padding: 14px;
+      resize: vertical; outline: none;
+      font-family: 'Playfair Display', serif;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+    }
+    textarea:focus {
+      border-color: rgba(224,123,84,0.5);
+      box-shadow: 0 0 0 3px rgba(224,123,84,0.1);
+    }
+    textarea::placeholder { color: var(--text-muted); }
+    .char-count {
+      text-align: right; margin-top: 5px;
+      color: var(--text-muted); font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Examples */
+    .examples-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .examples-label {
+      color: var(--text-dim); font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 6px; flex-shrink: 0;
+    }
+    .examples-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .example-chip {
+      background: rgba(224,123,84,0.07);
+      border: 1px solid rgba(224,123,84,0.13);
+      border-radius: 20px; color: var(--text-mid);
+      padding: 5px 12px; font-size: 12px;
+      cursor: pointer; display: flex;
+      align-items: center; gap: 5px;
+      font-family: 'Playfair Display', serif;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      max-width: 180px; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+    }
+    .example-chip:active { background: rgba(224,123,84,0.18); }
+    .lang-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%; flex-shrink: 0;
+    }
+
+    /* Translate button */
+    .translate-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dim) 100%);
+      border: none; border-radius: 12px; color: #fff;
+      font-size: 16px; font-weight: 700; padding: 16px;
+      cursor: pointer; letter-spacing: 0.3px;
+      font-family: 'Playfair Display', serif;
+      transition: all 0.2s;
+      box-shadow: 0 4px 20px rgba(224,123,84,0.3);
+      -webkit-tap-highlight-color: transparent;
+      position: relative; overflow: hidden;
+    }
+    .translate-btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.15s;
+    }
+    .translate-btn:active::after { background: rgba(255,255,255,0.1); }
+    .translate-btn:disabled {
+      opacity: 0.45; cursor: not-allowed; box-shadow: none;
+    }
+    .spinner-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Error */
+    .error-box {
+      background: rgba(200,50,50,0.12);
+      border: 1px solid rgba(200,50,50,0.28);
+      border-radius: 12px; color: #F08080;
+      padding: 14px 16px; font-size: 14px;
+      margin-bottom: 16px; animation: fadeUp 0.3s ease both;
+    }
+
+    /* Result tabs */
+    .result-header {
+      display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap;
+      gap: 10px; margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detected-lang {
+      color: var(--text-dim); font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .tab-row { display: flex; gap: 4px; }
+    .tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      padding: 5px 11px; border-radius: 7px;
+      font-size: 11px; cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab.active { background: rgba(224,123,84,0.15); border-color: var(--accent); color: var(--accent); }
+
+    /* Result body */
+    .result-body { min-height: 70px; margin-bottom: 20px; }
+    .hidden { display: none; }
+    .tamil-result {
+      font-family: 'Noto Sans Tamil', serif;
+      font-size: clamp(22px, 6vw, 38px);
+      color: var(--text-bright);
+      line-height: 1.5; margin-bottom: 14px;
+    }
+    .phonetic-result {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(16px, 4.5vw, 24px);
+      color: var(--accent); line-height: 1.55;
+      margin-bottom: 14px; letter-spacing: 0.3px;
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-dim); padding: 6px 14px;
+      border-radius: 7px; font-size: 12px; cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .copy-btn.copied { border-color: #5A9A5A; color: #7ACC7A; }
+    .info-block { margin-bottom: 14px; }
+    .info-label {
+      display: block; color: var(--accent); font-size: 10px;
+      letter-spacing: 2px; font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 5px; text-transform: uppercase;
+    }
+    .info-text { color: var(--text-mid); font-size: 14px; line-height: 1.6; }
+
+    /* Both row */
+    .both-row {
+      display: flex; gap: 14px;
+      padding: 14px; background: rgba(0,0,0,0.22);
+      border-radius: 10px; flex-wrap: wrap;
+    }
+    .both-block { flex: 1; min-width: 120px; }
+    .both-label {
+      display: block; color: var(--text-muted);
+      font-size: 9px; letter-spacing: 2px;
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 5px; text-transform: uppercase;
+    }
+    .both-tamil {
+      font-family: 'Noto Sans Tamil', serif;
+      font-size: 17px; color: var(--text-bright); line-height: 1.5;
+    }
+    .both-phonetic {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px; color: var(--accent); line-height: 1.5;
+    }
+    .both-divider { width: 1px; background: var(--border); align-self: stretch; }
+
+    /* History */
+    .history-section { margin-bottom: 16px; animation: fadeUp 0.5s ease both; }
+    .history-title {
+      color: var(--text-muted); font-size: 10px;
+      letter-spacing: 2px; font-family: 'JetBrains Mono', monospace;
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .history-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 13px; flex-wrap: wrap;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(224,123,84,0.09);
+      border-radius: 10px; cursor: pointer;
+      margin-bottom: 6px; transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .history-item:active { background: rgba(224,123,84,0.07); }
+    .history-input { color: var(--text-dim); font-size: 13px; font-style: italic; flex: 1; min-width: 100px; }
+    .history-arrow { color: var(--text-muted); font-size: 13px; }
+    .history-tamil { color: var(--text-mid); font-size: 14px; font-family: 'Noto Sans Tamil', serif; }
+
+    /* Footer */
+    footer {
+      text-align: center; color: var(--text-muted);
+      font-size: 11px; font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.5px; padding: 24px 0 8px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Offline indicator */
+    #offline-banner {
+      display: none; position: fixed;
+      bottom: calc(var(--safe-bottom) + 16px);
+      left: 50%; transform: translateX(-50%);
+      background: rgba(30,10,0,0.95);
+      border: 1px solid var(--border-hover);
+      border-radius: 20px; padding: 8px 18px;
+      color: var(--text-mid); font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      z-index: 100; backdrop-filter: blur(10px);
+      gap: 6px; align-items: center;
+    }
+    #offline-banner.visible { display: flex; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- Decorative background -->
+<div class="bg-decor" aria-hidden="true">
+  <span class="bg-char">த</span>
+  <span class="bg-char">மி</span>
+  <span class="bg-char">ழ்</span>
+  <span class="bg-char">பே</span>
+  <span class="bg-char">சு</span>
+</div>
+
+<!-- Offline banner -->
+<div id="offline-banner">
+  <span>📡</span> You're offline — translations need internet
+</div>
+
+<div class="scroll-root">
+
+  <!-- Header -->
+  <header>
+    <div class="header-meta">
+      <span class="badge">PWA</span>
+      <span class="meta-text">Colloquial Tamil Translator</span>
+    </div>
+    <h1>
+      <span class="title-tamil">பேசும் தமிழ்</span>
+      <span class="title-eng">Spoken Tamil</span>
+    </h1>
+    <p class="subtitle">
+      Translate Bengali, English &amp; Hindi into natural, everyday Tamil — the way people actually speak.
+    </p>
+  </header>
+
+  <!-- Install Banner -->
+  <div id="install-banner">
+    <span class="install-icon">📲</span>
+    <div class="install-text">
+      <strong>Add to Home Screen</strong>
+      <span>Use like a native Android app</span>
+    </div>
+    <button id="install-btn" onclick="installApp()">Install</button>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card" id="input-card">
+    <!-- Language selector -->
+    <div class="lang-row">
+      <span class="from-label">FROM</span>
+      <div class="lang-pills" id="lang-pills">
+        <button class="lang-pill active" onclick="setLang('auto', this)">Auto</button>
+        <button class="lang-pill" onclick="setLang('English', this)">English</button>
+        <button class="lang-pill" onclick="setLang('Hindi', this)">Hindi</button>
+        <button class="lang-pill" onclick="setLang('Bengali', this)">Bengali</button>
+      </div>
+      <div class="arrow-decor">→ <span class="tamil-target">தமிழ்</span></div>
+    </div>
+
+    <!-- Textarea -->
+    <div class="textarea-wrap">
+      <textarea
+        id="input-text"
+        placeholder="Type your text here…"
+        oninput="updateCharCount()"
+        rows="5"
+      ></textarea>
+      <div class="char-count"><span id="char-count">0</span> characters</div>
+    </div>
+
+    <!-- Examples -->
+    <div class="examples-row">
+      <span class="examples-label">Try:</span>
+      <div class="examples-list">
+        <button class="example-chip" onclick="loadExample('Where are you going?', 'English')">
+          <span class="lang-dot" style="background:#E07B54"></span>Where are you going?
+        </button>
+        <button class="example-chip" onclick="loadExample('तुम कैसे हो?', 'Hindi')">
+          <span class="lang-dot" style="background:#C9784A"></span>तुम कैसे हो?
+        </button>
+        <button class="example-chip" onclick="loadExample('আমি খুব ক্লান্ত।', 'Bengali')">
+          <span class="lang-dot" style="background:#B5683C"></span>আমি খুব ক্লান্ত।
+        </button>
+        <button class="example-chip" onclick="loadExample('Let\'s eat something', 'English')">
+          <span class="lang-dot" style="background:#E07B54"></span>Let's eat something
+        </button>
+        <button class="example-chip" onclick="loadExample('क्या चल रहा है?', 'Hindi')">
+          <span class="lang-dot" style="background:#C9784A"></span>क्या चल रहा है?
+        </button>
+      </div>
+    </div>
+
+    <!-- Translate button -->
+    <button class="translate-btn" id="translate-btn" onclick="translate()">
+      Translate →
+    </button>
+  </div>
+
+  <!-- Error -->
+  <div class="error-box hidden" id="error-box"></div>
+
+  <!-- Result Card -->
+  <div class="card card-result hidden" id="result-card">
+    <div class="result-header">
+      <span class="detected-lang" id="detected-lang">
+        <span class="lang-dot" id="detected-dot"></span>
+        <span id="detected-text">—</span>
+      </span>
+      <div class="tab-row">
+        <button class="tab active" onclick="switchTab('script', this)">Tamil</button>
+        <button class="tab" onclick="switchTab('phonetic', this)">Phonetic</button>
+        <button class="tab" onclick="switchTab('info', this)">Details</button>
+      </div>
+    </div>
+
+    <div class="result-body">
+      <!-- Script tab -->
+      <div id="tab-script">
+        <p class="tamil-result" id="tamil-script-text"></p>
+        <button class="copy-btn" id="copy-script-btn" onclick="copyText('script')">Copy</button>
+      </div>
+      <!-- Phonetic tab -->
+      <div id="tab-phonetic" class="hidden">
+        <p class="phonetic-result" id="transliteration-text"></p>
+        <button class="copy-btn" id="copy-phonetic-btn" onclick="copyText('phonetic')">Copy</button>
+      </div>
+      <!-- Info tab -->
+      <div id="tab-info" class="hidden">
+        <div class="info-block" id="colloquial-block">
+          <span class="info-label">Colloquial Notes</span>
+          <p class="info-text" id="literal-meaning-text"></p>
+        </div>
+        <div class="info-block" id="register-block">
+          <span class="info-label">Register &amp; Context</span>
+          <p class="info-text" id="formality-note-text"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Combined summary row -->
+    <div class="both-row">
+      <div class="both-block">
+        <span class="both-label">Tamil Script</span>
+        <span class="both-tamil" id="both-tamil"></span>
+      </div>
+      <div class="both-divider"></div>
+      <div class="both-block">
+        <span class="both-label">Phonetic</span>
+        <span class="both-phonetic" id="both-phonetic"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history-section hidden" id="history-section">
+    <p class="history-title">Recent</p>
+    <div id="history-list"></div>
+  </div>
+
+  <footer>Colloquial Tamil may vary by region · Powered by Claude AI</footer>
+</div>
+
+<script>
+  // ─── State ───────────────────────────────────────────────────
+  let selectedLang = 'auto';
+  let currentResult = null;
+  let history = [];
+  let deferredPrompt = null;
+  let activeTab = 'script';
+
+  const LANG_COLORS = { English: '#E07B54', Hindi: '#C9784A', Bengali: '#B5683C' };
+
+  const SYSTEM_PROMPT = `You are an expert translator specializing in colloquial Tamil — the spoken, everyday Tamil used in casual conversations, not formal or literary Tamil.
+
+Your task:
+1. Detect the source language (Bengali, English, or Hindi) if not specified.
+2. Translate into natural, colloquial Tamil people actually speak in Tamil Nadu.
+3. Use common spoken Tamil words, contractions, and expressions (e.g., "என்னா" instead of "என்ன", casual verb forms).
+4. Include natural fillers and particles (like "da", "di", "pa", "ma" at sentence end when fitting).
+5. Provide a phonetic transliteration in English letters.
+
+Format your response EXACTLY as JSON:
+{
+  "detected_language": "English|Bengali|Hindi",
+  "tamil_script": "Tamil translation in Tamil script",
+  "transliteration": "phonetic English transliteration",
+  "literal_meaning": "brief note on colloquial expressions used",
+  "formality_note": "note about register or context"
+}
+
+Only respond with valid JSON. No markdown, no extra text.`;
+
+  // ─── PWA Install ─────────────────────────────────────────────
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-banner').classList.add('visible');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('install-banner').classList.remove('visible');
+    deferredPrompt = null;
+  });
+
+  async function installApp() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (outcome === 'accepted') {
+      document.getElementById('install-banner').classList.remove('visible');
+    }
+  }
+
+  // ─── Offline detection ────────────────────────────────────────
+  function updateOnlineStatus() {
+    const banner = document.getElementById('offline-banner');
+    if (!navigator.onLine) banner.classList.add('visible');
+    else banner.classList.remove('visible');
+  }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
+
+  // ─── UI helpers ───────────────────────────────────────────────
+  function setLang(lang, btn) {
+    selectedLang = lang;
+    document.querySelectorAll('.lang-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function updateCharCount() {
+    const txt = document.getElementById('input-text').value;
+    document.getElementById('char-count').textContent = txt.length;
+  }
+
+  function loadExample(text, lang) {
+    document.getElementById('input-text').value = text;
+    updateCharCount();
+    selectedLang = lang;
+    document.querySelectorAll('.lang-pill').forEach(p => {
+      p.classList.toggle('active', p.textContent === lang);
+    });
+    // Auto-translate
+    translate();
+  }
+
+  function switchTab(tab, btn) {
+    activeTab = tab;
+    ['script','phonetic','info'].forEach(t => {
+      document.getElementById('tab-' + t).classList.add('hidden');
+    });
+    document.getElementById('tab-' + tab).classList.remove('hidden');
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  async function copyText(type) {
+    if (!currentResult) return;
+    const text = type === 'script' ? currentResult.tamil_script : currentResult.transliteration;
+    const btnId = type === 'script' ? 'copy-script-btn' : 'copy-phonetic-btn';
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const btn = document.getElementById(btnId);
+    btn.textContent = '✓ Copied!'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = msg;
+    box.classList.remove('hidden');
+    setTimeout(() => box.classList.add('hidden'), 5000);
+  }
+
+  function renderResult(result) {
+    currentResult = result;
+    const color = LANG_COLORS[result.detected_language] || '#aaa';
+    document.getElementById('detected-dot').style.background = color;
+    document.getElementById('detected-text').textContent = result.detected_language + ' detected';
+
+    document.getElementById('tamil-script-text').textContent = result.tamil_script || '';
+    document.getElementById('transliteration-text').textContent = result.transliteration || '';
+    document.getElementById('literal-meaning-text').textContent = result.literal_meaning || '—';
+    document.getElementById('formality-note-text').textContent = result.formality_note || '—';
+    document.getElementById('both-tamil').textContent = result.tamil_script || '';
+    document.getElementById('both-phonetic').textContent = result.transliteration || '';
+
+    document.getElementById('result-card').classList.remove('hidden');
+
+    // Reset to script tab
+    switchTab('script', document.querySelectorAll('.tab')[0]);
+
+    // Scroll to result
+    setTimeout(() => {
+      document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 100);
+  }
+
+  function addToHistory(input, lang, result) {
+    history.unshift({ input, lang, result });
+    if (history.length > 5) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (history.length < 2) return;
+    const section = document.getElementById('history-section');
+    const list = document.getElementById('history-list');
+    section.classList.remove('hidden');
+    list.innerHTML = history.slice(1).map((h, i) => `
+      <div class="history-item" onclick="loadHistoryItem(${i + 1})">
+        <span class="history-input">"${h.input.length > 28 ? h.input.slice(0,28) + '…' : h.input}"</span>
+        <span class="history-arrow">→</span>
+        <span class="history-tamil">${(h.result.tamil_script || '').slice(0,20)}${(h.result.tamil_script || '').length > 20 ? '…' : ''}</span>
+      </div>
+    `).join('');
+  }
+
+  function loadHistoryItem(idx) {
+    const h = history[idx];
+    if (!h) return;
+    document.getElementById('input-text').value = h.input;
+    updateCharCount();
+    selectedLang = h.lang;
+    document.querySelectorAll('.lang-pill').forEach(p => {
+      p.classList.toggle('active', p.textContent === h.lang || (h.lang === 'auto' && p.textContent === 'Auto'));
+    });
+    renderResult(h.result);
+  }
+
+  // ─── Translate ────────────────────────────────────────────────
+  async function translate() {
+    const input = document.getElementById('input-text').value.trim();
+    if (!input) return;
+
+    if (!navigator.onLine) {
+      showError('No internet connection. Please connect and try again.');
+      return;
+    }
+
+    const btn = document.getElementById('translate-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-row"><span class="spinner"></span>Translating…</span>';
+    document.getElementById('error-box').classList.add('hidden');
+
+    const langInstruction = selectedLang !== 'auto'
+      ? `The source language is ${selectedLang}.`
+      : 'Auto-detect the source language.';
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: SYSTEM_PROMPT,
+          messages: [{
+            role: 'user',
+            content: `${langInstruction}\n\nTranslate this text to colloquial Tamil:\n"${input}"`
+          }]
+        })
+      });
+
+      const data = await response.json();
+      const raw = (data.content || []).map(b => b.text || '').join('');
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+      renderResult(parsed);
+      addToHistory(input, selectedLang, parsed);
+
+    } catch (e) {
+      showError('Translation failed. Please try again.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Translate →';
+    }
+  }
+
+  // Enter key support (not Shift+Enter)
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('input-text').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) {
+        // On mobile, let Enter add newline; on desktop, translate
+        if (window.innerWidth > 600) {
+          e.preventDefault();
+          translate();
+        }
+      }
+    });
+  });
+
+  // ─── Service Worker ───────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    const swCode = `
+      const CACHE = 'tamil-translator-v1';
+      const SHELL = ['${location.href}'];
+      self.addEventListener('install', e => {
+        e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
+        self.skipWaiting();
+      });
+      self.addEventListener('activate', e => {
+        e.waitUntil(caches.keys().then(keys =>
+          Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+        ));
+        self.clients.claim();
+      });
+      self.addEventListener('fetch', e => {
+        // Cache the app shell; pass through API calls
+        if (e.request.url.includes('anthropic.com')) return;
+        e.respondWith(
+          caches.match(e.request).then(cached => cached || fetch(e.request).then(resp => {
+            if (resp && resp.status === 200 && resp.type === 'basic') {
+              const clone = resp.clone();
+              caches.open(CACHE).then(c => c.put(e.request, clone));
+            }
+            return resp;
+          }))
+        );
+      });
+    `;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    const swUrl = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(swUrl, { scope: '/' }).catch(() => {});
+  }
+</script>
+</body>
+</html>
